@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BCI Intent Confirmation Plugin Demo</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 24px; }
+      .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; max-width: 760px; }
+      button { margin-right: 8px; margin-bottom: 8px; padding: 8px 12px; }
+      pre { background: #111; color: #0f0; padding: 12px; min-height: 180px; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>bci-intent-confirmation-plugin 网页演示</h1>
+      <p>该页面仅演示「标准化信号 -> 安全意图」映射，不读取原始神经数据。</p>
+
+      <button id="confirmBtn">模拟 intent.confirm</button>
+      <button id="cancelBtn">模拟 intent.cancel (jaw_clench > 800ms)</button>
+      <button id="fatigueBtn">模拟 fatigue_warning</button>
+      <button id="stressBtn">模拟 pause_recommendation</button>
+
+      <pre id="log"></pre>
+    </div>
+
+    <script>
+      const logEl = document.getElementById('log');
+      const log = (msg, obj) => {
+        const line = `[${new Date().toISOString()}] ${msg}${obj ? ' ' + JSON.stringify(obj) : ''}`;
+        logEl.textContent += `${line}\n`;
+      };
+
+      const infer = (signal) => {
+        if (signal.focusLevel > 0.75 && signal.blinkPattern === 'double') return 'intent.confirm';
+        if (signal.jawClenchDurationMs > 800) return 'intent.cancel';
+        if (signal.fatigueScore > 0.8) return 'intent.safety.fatigue_warning';
+        if (signal.stressScore > 0.85) return 'intent.safety.pause_recommendation';
+        return null;
+      };
+
+      document.getElementById('confirmBtn').onclick = () => {
+        const intent = infer({ focusLevel: 0.91, blinkPattern: 'double' });
+        log('信号已接收(标准化): focus+double blink');
+        log('推断意图:', { intent });
+      };
+      document.getElementById('cancelBtn').onclick = () => {
+        const intent = infer({ jawClenchDurationMs: 900 });
+        log('信号已接收(标准化): jaw clench 900ms');
+        log('推断意图:', { intent });
+      };
+      document.getElementById('fatigueBtn').onclick = () => {
+        const intent = infer({ fatigueScore: 0.92 });
+        log('信号已接收(标准化): fatigue 0.92');
+        log('推断意图:', { intent });
+      };
+      document.getElementById('stressBtn').onclick = () => {
+        const intent = infer({ stressScore: 0.9 });
+        log('信号已接收(标准化): stress 0.9');
+        log('推断意图:', { intent });
+      };
+    </script>
+  </body>
+</html>
